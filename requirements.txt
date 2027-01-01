@@ -1,6 +1,14 @@
 torch
 torchaudio
 numpy
+scipy
+soundfile
 tqdm
 matplotlib
-librosa
+pytest
+gradio
+# Optional quality metrics & logging:
+# pystoi
+# pesq
+# tensorboard
+# librosa

@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Generated datasets, checkpoints & outputs
+denoiser_dataset/
+denoiser_checkpoints/
+*.pt
+*.pth
+*.wav
+*.png
+metrics.csv
