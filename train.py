@@ -142,15 +142,35 @@ def train_model(args: argparse.Namespace) -> Path:
     use_amp = bool(args.amp and device.type == "cuda")
 
     segment_samples = int(round(args.sr * args.segment_s)) if args.segment_s else None
-    train_ds, val_ds = build_datasets(
-        data_dir=args.data_dir,
-        noise_dir=args.noise_dir,
-        sr=args.sr,
-        segment_samples=segment_samples,
-        val_split=args.val_split,
-        snr_range=(args.snr_min, args.snr_max),
-        seed=args.seed,
-    )
+    if args.val_dir:
+        train_ds, _ = build_datasets(
+            data_dir=args.data_dir,
+            noise_dir=args.noise_dir,
+            sr=args.sr,
+            segment_samples=segment_samples,
+            val_split=0.0,
+            snr_range=(args.snr_min, args.snr_max),
+            seed=args.seed,
+        )
+        _, val_ds = build_datasets(
+            data_dir=args.val_dir,
+            noise_dir=args.noise_dir,
+            sr=args.sr,
+            segment_samples=segment_samples,
+            val_split=0.0,
+            snr_range=(args.snr_min, args.snr_max),
+            seed=args.seed,
+        )
+    else:
+        train_ds, val_ds = build_datasets(
+            data_dir=args.data_dir,
+            noise_dir=args.noise_dir,
+            sr=args.sr,
+            segment_samples=segment_samples,
+            val_split=args.val_split,
+            snr_range=(args.snr_min, args.snr_max),
+            seed=args.seed,
+        )
 
     train_loader = DataLoader(
         train_ds,
@@ -351,6 +371,7 @@ def train_model(args: argparse.Namespace) -> Path:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train LLM-Denoiser audio denoising model.")
     parser.add_argument("--data-dir", default="denoiser_dataset")
+    parser.add_argument("--val-dir", default=None, help="Optional held-out validation dataset directory.")
     parser.add_argument("--noise-dir", default=None, help="Optional real noise WAV dir for dynamic mixing.")
     parser.add_argument("--save-dir", default="denoiser_checkpoints")
     parser.add_argument("--model", choices=["demucs_unet", "deeper_cnn"], default="demucs_unet")
@@ -376,7 +397,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--warmup-epochs", type=int, default=1)
     parser.add_argument("--grad-clip", type=float, default=5.0)
     parser.add_argument("--l1-weight", type=float, default=10.0)
-    parser.add_argument("--mrstft-weight", type=float, default=0.5)
+    parser.add_argument("--mrstft-weight", type=float, default=0.1)
     parser.add_argument("--sisdr-weight", type=float, default=0.0)
     parser.add_argument("--patience", type=int, default=0, help="Early stopping patience (0 disables).")
     parser.add_argument("--num-workers", type=int, default=0)

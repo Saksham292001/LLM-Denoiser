@@ -28,7 +28,7 @@ jobs:
 
       - name: Syntax check Python modules
         run: |
-          python -m py_compile utils.py losses.py metrics.py model.py data.py train.py infer.py plot_audio_charts.py app.py tests/test_pipeline.py
+          python -m py_compile utils.py losses.py metrics.py model.py data.py prepare_voicebank.py train.py infer.py plot_audio_charts.py app.py tests/test_pipeline.py
 
       - name: Run pytest suite
         run: pytest -v

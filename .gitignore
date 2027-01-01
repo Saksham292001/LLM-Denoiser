@@ -6,8 +6,10 @@ __pycache__/
 venv/
 
 # Generated datasets, checkpoints & outputs
-denoiser_dataset/
-denoiser_checkpoints/
+denoiser_dataset*/
+denoiser_checkpoints*/
+vbd_*/
+raw_vbd/
 *.pt
 *.pth
 *.wav

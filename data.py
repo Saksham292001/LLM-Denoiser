@@ -415,9 +415,11 @@ def build_datasets(
         if not all_files:
             raise ValueError(f"No paired files found under '{root}/clean' and '{root}/noisy'.")
         perm = rng.permutation(len(all_files))
-        n_val = max(1, int(round(len(all_files) * val_split))) if len(all_files) > 1 else 0
+        n_val = max(1, int(round(len(all_files) * val_split))) if (val_split > 0 and len(all_files) > 1) else 0
         val_files = [all_files[i] for i in perm[:n_val]]
         train_files = [all_files[i] for i in perm[n_val:]] or val_files
+        if not val_files:
+            val_files = list(train_files)
 
         train_ds = PairedAudioDataset(
             root, file_list=train_files, sr=sr, segment_samples=segment_samples, augment=True
@@ -436,9 +438,11 @@ def build_datasets(
         )
     seg = segment_samples or int(SR * DURATION_S)
     perm = rng.permutation(len(all_clean))
-    n_val = max(1, int(round(len(all_clean) * val_split))) if len(all_clean) > 1 else 0
+    n_val = max(1, int(round(len(all_clean) * val_split))) if (val_split > 0 and len(all_clean) > 1) else 0
     val_clean = [all_clean[i] for i in perm[:n_val]]
     train_clean = [all_clean[i] for i in perm[n_val:]] or val_clean
+    if not val_clean:
+        val_clean = list(train_clean)
 
     train_ds = DynamicMixDataset(
         root,

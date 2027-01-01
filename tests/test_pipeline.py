@@ -244,3 +244,38 @@ def test_plotting_figures(tmp_path):
         w.writerow([2, 2e-4, 0.6, 0.5, 0.15, 0.35, 8.0, 5.0, 7.2, 4.5])
     tc = create_training_curves_figure(csv_path)
     plt.close(tc)
+
+
+def test_prepare_voicebank_and_zero_val_split(tmp_path):
+    from prepare_voicebank import prepare_voicebank_demand
+    from utils import load_audio
+
+    raw = tmp_path / "raw_vbd"
+    out = tmp_path / "vbd_16k"
+    rng = np.random.default_rng(11)
+
+    for split_c, split_n, count in [
+        ("clean_trainset_28spk_wav", "noisy_trainset_28spk_wav", 3),
+        ("clean_testset_wav", "noisy_testset_wav", 2),
+    ]:
+        for i in range(count):
+            c, n, _ = create_noisy_sample(sr=48000, duration_s=0.1, rng=rng)
+            save_audio(raw / split_c / f"p_{i:03d}.wav", c, sr=48000)
+            save_audio(raw / split_n / f"p_{i:03d}.wav", n, sr=48000)
+
+    prepare_voicebank_demand(raw, out, target_sr=16000)
+    assert (out / "manifest.csv").exists()
+
+    # Resampled to 16 kHz mono
+    c_16k, sr = load_audio(out / "train" / "clean" / "p_000.wav", target_sr=None, mono=False)
+    assert sr == 16000
+    assert c_16k.ndim == 1
+    assert abs(len(c_16k) - 1600) <= 2
+
+    # val_split=0.0 keeps ALL files in train_ds (doesn't hold out 1)
+    tr_ds, va_ds = build_datasets(out / "train", sr=16000, val_split=0.0, seed=0)
+    te_ds, _ = build_datasets(out / "test", sr=16000, val_split=0.0, seed=0)
+    assert len(tr_ds) == 3
+    assert len(va_ds) == 3  # falls back to train_files when empty, leaving train intact
+    assert len(te_ds) == 2
+

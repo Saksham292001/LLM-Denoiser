@@ -102,17 +102,30 @@ pytest -v
 ```
 Tests also run automatically via GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) on every push and pull request to `main`.
 
+## Real Speech Dataset (VoiceBank+DEMAND)
+Use [prepare_voicebank.py](prepare_voicebank.py) to extract, match, validate, and resample 48 kHz VoiceBank+DEMAND archives to 16 kHz mono WAV:
+```bash
+# Print download link & expected layout
+python prepare_voicebank.py --download-info
+
+# Extract archives and resample to 16 kHz
+python prepare_voicebank.py --raw-dir raw_vbd --output-dir vbd_16k --extract-zips --target-sr 16000
+
+# Train on train/ and validate on held-out test/
+python train.py --data-dir vbd_16k/train --val-dir vbd_16k/test --save-dir vbd_checkpoints --epochs 40 --amp
+```
+
 ## Synthetic CPU Benchmark
-Quick 15-epoch run on 200 synthetic 1s clips (`180` train / `20` val, SNR `-2..12 dB`, CPU-only, ~70s) using residual [`DemucsUNet1D`](model.py) (`--hidden 16 --depth 3 --bottleneck gru --bottleneck-layers 1 --lr 1e-3`, default `--l1-weight 10.0 --mrstft-weight 0.5`):
+20-epoch run on 600 synthetic 1s clips (`540` train / `60` val, SNR `-2..12 dB`, CPU-only) using residual [`DemucsUNet1D`](model.py) (`--hidden 24 --depth 4 --bottleneck gru --bottleneck-layers 1 --lr 1e-3`, default `--l1-weight 10.0 --mrstft-weight 0.1`):
 
 | Split / Noise Type | Input SNR | Output SNR | ΔSNR | ΔSI-SDR |
 | --- | ---: | ---: | ---: | ---: |
-| **Overall val (n=20)** | 5.04 dB | **9.56 dB** | **+4.52 dB** | **+4.52 dB** |
-| hum (n=5) | 4.01 dB | 13.93 dB | +9.92 dB | +10.10 dB |
-| brown (n=5) | 4.89 dB | 12.05 dB | +7.16 dB | +7.77 dB |
-| pink (n=3) | 6.34 dB | 7.60 dB | +1.27 dB | +0.52 dB |
-| white (n=4) | 6.26 dB | 6.45 dB | +0.19 dB | +0.02 dB |
-| impulse (n=3) | 4.05 dB | 4.20 dB | +0.14 dB | -0.17 dB |
+| **Overall val (n=60)** | 4.48 dB | **12.00 dB** | **+7.52 dB** | **+7.44 dB** |
+| brown (n=15) | 3.46 dB | 16.75 dB | +13.29 dB | +13.52 dB |
+| hum (n=13) | 5.00 dB | 17.96 dB | +12.96 dB | +13.09 dB |
+| pink (n=14) | 3.07 dB | 7.99 dB | +4.92 dB | +4.66 dB |
+| white (n=8) | 6.83 dB | 7.67 dB | +0.84 dB | +0.51 dB |
+| impulse (n=10) | 5.44 dB | 6.19 dB | +0.76 dB | +0.39 dB |
 
 > Residual prediction (`out = x + delta` with small-scale last-layer initialization) is enabled by default so training improves monotonically from the noisy baseline rather than collapsing toward silence. Pass `--no-residual` to disable.
 

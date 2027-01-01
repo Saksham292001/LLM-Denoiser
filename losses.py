@@ -132,7 +132,7 @@ class CombinedDenoiseLoss(nn.Module):
     def __init__(
         self,
         l1_weight: float = 10.0,
-        mrstft_weight: float = 0.5,
+        mrstft_weight: float = 0.1,
         sisdr_weight: float = 0.0,
         resolutions: Optional[List[Tuple[int, int, int]]] = None,
     ) -> None:
