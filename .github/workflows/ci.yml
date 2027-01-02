@@ -24,7 +24,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy scipy soundfile tqdm matplotlib pytest
+          pip install numpy scipy soundfile tqdm matplotlib pytest pystoi
 
       - name: Syntax check Python modules
         run: |

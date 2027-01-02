@@ -198,6 +198,15 @@ def train_model(args: argparse.Namespace) -> Path:
                 "residual": args.residual,
             }
         )
+    elif args.model in ("stft_mask", "stft", "crn"):
+        model_config.update(
+            {
+                "hidden": args.hidden,
+                "depth": args.depth,
+                "rnn_hidden": args.rnn_hidden,
+                "rnn_layers": args.bottleneck_layers,
+            }
+        )
     else:
         model_config.update({"hidden": args.hidden})
 
@@ -374,9 +383,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--val-dir", default=None, help="Optional held-out validation dataset directory.")
     parser.add_argument("--noise-dir", default=None, help="Optional real noise WAV dir for dynamic mixing.")
     parser.add_argument("--save-dir", default="denoiser_checkpoints")
-    parser.add_argument("--model", choices=["demucs_unet", "deeper_cnn"], default="demucs_unet")
+    parser.add_argument("--model", choices=["demucs_unet", "stft_mask", "deeper_cnn"], default="demucs_unet")
     parser.add_argument("--hidden", type=int, default=32)
     parser.add_argument("--depth", type=int, default=4)
+    parser.add_argument("--rnn-hidden", type=int, default=128, help="BiGRU hidden size for stft_mask.")
     parser.add_argument("--bottleneck", choices=["gru", "lstm", "none"], default="gru")
     parser.add_argument("--bottleneck-layers", type=int, default=2)
     parser.add_argument(

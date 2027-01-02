@@ -7,8 +7,8 @@ tqdm
 matplotlib
 pytest
 gradio
+pystoi
 # Optional quality metrics & logging:
-# pystoi
 # pesq
 # tensorboard
 # librosa

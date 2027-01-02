@@ -279,3 +279,49 @@ def test_prepare_voicebank_and_zero_val_split(tmp_path):
     assert len(va_ds) == 3  # falls back to train_files when empty, leaving train intact
     assert len(te_ds) == 2
 
+
+@pytest.mark.parametrize("length", [127, 511, 512, 1001, 4000])
+def test_stft_mask_denoiser_exact_length(length):
+    model = build_model("stft_mask", hidden=8, depth=3, rnn_hidden=32, rnn_layers=1)
+    x = torch.randn(2, 1, length)
+    y = model(x)
+    assert y.shape == x.shape
+    assert torch.isfinite(y).all()
+
+
+def test_stft_mask_denoiser_backward_and_roundtrip(tmp_path):
+    cfg = {"n_fft": 512, "hop_length": 128, "win_length": 512, "hidden": 8, "depth": 3, "rnn_hidden": 32, "rnn_layers": 1}
+    model = build_model("stft_mask", **cfg)
+    criterion = CombinedDenoiseLoss(l1_weight=10.0, mrstft_weight=0.1, sisdr_weight=0.0)
+
+    # Identity init stays close to noisy input
+    clean = torch.randn(2, 1, 2048) * 0.2
+    noisy = clean + 0.05 * torch.randn_like(clean)
+    with torch.no_grad():
+        init_out = model(noisy)
+    assert (init_out - noisy).abs().mean().item() < 0.05
+
+    # Gradient flow works cleanly
+    pred = model(noisy)
+    loss = criterion(pred, clean)
+    assert torch.isfinite(loss)
+    loss.backward()
+    grads = [p.grad for p in model.parameters() if p.requires_grad]
+    assert any(g is not None and torch.norm(g) > 0 for g in grads)
+
+    # Save/load roundtrip + overlap-add
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    ckpt_path = tmp_path / "stft_best.pt"
+    save_checkpoint(
+        ckpt_path, model=model, optimizer=opt, scheduler=None, epoch=1,
+        best_val_loss=float(loss.item()), model_name="stft_mask", model_config=cfg, sr=8000,
+    )
+    loaded, sr, meta = load_model_from_checkpoint(ckpt_path, device=torch.device("cpu"))
+    assert meta["model_name"] == "stft_mask"
+    assert sr == 8000
+    long_noisy = np.random.default_rng(0).standard_normal(9001).astype(np.float32) * 0.2
+    out = denoise_waveform(loaded, long_noisy, device=torch.device("cpu"), sr=8000, chunk_s=0.5, overlap_s=0.1)
+    assert out.shape == long_noisy.shape
+    assert np.isfinite(out).all()
+
+
